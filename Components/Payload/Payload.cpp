@@ -72,9 +72,10 @@ namespace Components {
           this->RedLedState = Fw::Logic::LOW;
         }
 
-   #ifdef _BOARD_RPIPICO
-    RedLedOut_out(0, RedLedState);
-   #endif
+    if (this->isConnected_RedLedOut_OutputPort(0)) {
+        this->RedLedOut_out(0, this->RedLedState);
+      }
+
       this->tlmWrite_RedLedState(RedLedState);
       
       
@@ -117,9 +118,9 @@ void Payload::acceleration_led_handler() {
       } else {
         GreenLedState = Fw::Logic::LOW;
       }
-  #ifdef _BOARD_RPIPICO
-      GreenLedOut_out(0, GreenLedState);
-  #endif
+    if (this->isConnected_GreenLedOut_OutputPort(0)) {
+        this->GreenLedOut_out(0, this->GreenLedState);
+      }
       this->tlmWrite_GreenLedState(GreenLedState);
     }
   if (currentAxis != this->m_lastDominantAxis) {
@@ -171,9 +172,10 @@ void Payload :: humidity_led_handler() {
       } else {
         YellowLedState = Fw::Logic::LOW;
       }
-  #ifdef _BOARD_RPIPICO
-      YellowLedOut_out(0, YellowLedState);
-  #endif
+      if (this->isConnected_YellowLedOut_OutputPort(0)) {
+          this->YellowLedOut_out(0, this->YellowLedState);
+      }
+
       this->tlmWrite_YellowLedState(YellowLedState);
     }
  }
@@ -213,12 +215,21 @@ void Payload::temperature_led_handler()
 
     this->log_ACTIVITY_HI_PayloadState(this->m_state);
 }
-#ifdef _BOARD_RPIPICO
-    BlueLedOut_out(0, BlueLedState);
-    RedLedOut_out(0, RedLedState);
-    GreenLedOut_out(0, GreenLedState);
-    YellowLedOut_out(0, YellowLedState);
-#endif
+    if (this->isConnected_BlueLedOut_OutputPort(0)) {
+    this->BlueLedOut_out(0, this->BlueLedState);
+    }
+
+    if (this->isConnected_RedLedOut_OutputPort(0)) {
+        this->RedLedOut_out(0, this->RedLedState);
+    }
+
+    if (this->isConnected_GreenLedOut_OutputPort(0)) {
+        this->GreenLedOut_out(0, this->GreenLedState);
+    }
+
+    if (this->isConnected_YellowLedOut_OutputPort(0)) {
+        this->YellowLedOut_out(0, this->YellowLedState);
+    }
       this->tlmWrite_State(m_state);
       this->tlmWrite_BlueLedState(BlueLedState);
       this->tlmWrite_RedLedState(RedLedState);
