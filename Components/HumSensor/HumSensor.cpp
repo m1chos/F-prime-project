@@ -302,14 +302,23 @@ configure(
     if (phase < 20.0f) {
         this->currentHumidity =
             45.0f + (phase * 0.5f);
+
+        this->currentTemperature =
+            24.0f + (phase * 0.1f);
     }
     else {
         this->currentHumidity =
             55.0f - ((phase - 20.0f) * 0.5f);
+
+        this->currentTemperature =
+            26.0f - ((phase - 20.0f) * 0.1f);
     }
 
     this->h.hum = this->currentHumidity;
+    this->h.temp = this->currentTemperature;
+
     this->simulationStep++;
+
   }
 
   void HumSensor::getHum(HumData* data)
