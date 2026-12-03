@@ -6,8 +6,16 @@ module Components {
         sync input port run: Svc.Sched
         output port BarDataOut: [1] BAR_data
 
-        telemetry pressure: BarVector id 0 update always format "{}"
+        output port busWrite: Drv.I2c
+        output port busWriteRead: Drv.I2cWriteRead
 
+        event SensorDetected severity activity high \
+        format "LPS22HB detected"
+        
+        event SimulationEnabled severity warning high \
+        format "LPS22HB not detected; simulation enabled"
+        
+        telemetry pressure: BarVector id 0 update always format "{}"
         
         ###############################################################################
         # Standard AC Ports: Required for Channels, Events, Commands, and Parameters  #

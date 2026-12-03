@@ -33,22 +33,20 @@ namespace Components {
       //! Construct object MotionSensor
       //!
       MotionSensor(
-          const char *const compName /*!< The component name*/
+          const char *const compName 
       );
 
-      //! Initialize object MotionSensor
-      //!
       void init(
-          //const NATIVE_INT_TYPE queueDepth, /*!< The queue depth*/
-          const NATIVE_INT_TYPE instance = 0 /*!< The instance number*/
+          
+          const NATIVE_INT_TYPE instance = 0 
       );
 
       Drv::I2cStatus configure(
            U32 i2cAddress
       );
 
-      //! Destroy object MotionSensor
-      //!
+      
+      
       ~MotionSensor();
 
       // ----------------------------------------------------------------------

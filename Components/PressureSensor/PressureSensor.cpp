@@ -1,113 +1,223 @@
-// ======================================================================
-// \title  PressureSensor.cpp
-// \author michos
-// \brief  cpp file for PressureSensor component implementation class
-// ======================================================================
-
-
+ // ======================================================================
+ // \title  PressureSensor.cpp
+ // \author michos
+ // \brief  cpp file for PressureSensor component implementation class
+ // ======================================================================
 #include "Components/PressureSensor/PressureSensor.hpp"
 #include "FpConfig.hpp"
 
 namespace Components {
 
-  // ----------------------------------------------------------------------
-  // Component construction and destruction
-  // ----------------------------------------------------------------------
-
-  PressureSensor ::
-    PressureSensor(const char* const compName) :
-      PressureSensorComponentBase(compName)
-#ifndef _BOARD_RPIPICO
-                  , i2c_status(true),
-                  b{0},
-                  randomGenerator(static_cast<unsigned int>(std::chrono::high_resolution_clock::now().time_since_epoch().count())),
-                  distribution(0, 100)
-#endif
-{
-#ifndef _BOARD_RPIPICO
-    update();
-#endif
-}
-
-  PressureSensor ::
-    ~PressureSensor()
+  PressureSensor::PressureSensor(const char* const compName) :
+    PressureSensorComponentBase(compName)
   {
-
+    this->update();
   }
 
-  // ----------------------------------------------------------------------
-  // Handler implementations for user-defined typed input ports
-  // ----------------------------------------------------------------------
-
-  void PressureSensor ::
-    run_handler(
-        NATIVE_INT_TYPE portNum,
-        NATIVE_UINT_TYPE context
-    )
+  PressureSensor::~PressureSensor()
   {
-    if(i2c_status){
-     #ifdef _BOARD_RPIPICO
-          bar->update();
-          bar->getBar(&b);
-     #else 
-          update();
-          getBar(&b);
-     #endif
-          bar_data[0] = b.bar;
+  }
 
-          this->tlmWrite_pressure(bar_data);
-          this->BarDataOut_out(0, bar_data);
+  Drv::I2cStatus PressureSensor::readRegister(
+      U8 reg,
+      U8& value
+  )
+  {
+    U8 registerAddress = reg;
+
+    Fw::Buffer writeBuffer(
+        &registerAddress,
+        sizeof(registerAddress)
+    );
+
+    Fw::Buffer readBuffer(
+        &value,
+        sizeof(value)
+    );
+
+    return this->busWriteRead_out(
+        0,
+        this->m_i2cAddress,
+        writeBuffer,
+        readBuffer
+    );
+  }
+
+  Drv::I2cStatus PressureSensor::writeRegister(
+      U8 reg,
+      U8 value
+  )
+  {
+    U8 data[2] = {reg, value};
+
+    Fw::Buffer writeBuffer(
+        data,
+        sizeof(data)
+    );
+
+    return this->busWrite_out(
+        0,
+        this->m_i2cAddress,
+        writeBuffer
+    );
+  }
+
+  Drv::I2cStatus PressureSensor::configure(
+      U32 i2cAddress
+  )
+  {
+    this->m_i2cAddress = i2cAddress;
+    this->m_usesSimulation = true;
+
+    if (!this->isConnected_busWrite_OutputPort(0) ||
+        !this->isConnected_busWriteRead_OutputPort(0)) {
+        this->log_WARNING_HI_SimulationEnabled();
+        return Drv::I2cStatus::I2C_OTHER_ERR;
+    }
+
+    U8 sensorId = 0;
+    Drv::I2cStatus status =
+        this->readRegister(WHO_AM_I, sensorId);
+
+    if (status != Drv::I2cStatus::I2C_OK ||
+        sensorId != WHO_AM_I_VALUE) {
+        this->log_WARNING_HI_SimulationEnabled();
+
+        if (status != Drv::I2cStatus::I2C_OK) {
+            return status;
+        }
+        return Drv::I2cStatus::I2C_OTHER_ERR;
+    }
+
+    status = this->writeRegister(CTRL_REG1, 0x00);
+    if (status != Drv::I2cStatus::I2C_OK) {
+        this->log_WARNING_HI_SimulationEnabled();
+        return status;
+    }
+
+    status = this->writeRegister(
+        CTRL_REG2,
+        CTRL2_NO_INCREMENT
+    );
+    if (status != Drv::I2cStatus::I2C_OK) {
+        this->log_WARNING_HI_SimulationEnabled();
+        return status;
+    }
+
+    status = this->writeRegister(
+        CTRL_REG1,
+        CTRL1_ODR_10HZ_BDU
+    );
+    if (status != Drv::I2cStatus::I2C_OK) {
+        this->log_WARNING_HI_SimulationEnabled();
+        return status;
+    }
+
+    this->m_usesSimulation = false;
+    this->log_ACTIVITY_HI_SensorDetected();
+
+    return Drv::I2cStatus::I2C_OK;
+  }
+
+  Drv::I2cStatus PressureSensor::readMeasurement(
+      F32& pressureHpa,
+      bool& hasFreshSample
+  )
+  {
+    hasFreshSample = false;
+
+    U8 statusRegister = 0;
+    Drv::I2cStatus status =
+        this->readRegister(STATUS_REG, statusRegister);
+
+    if (status != Drv::I2cStatus::I2C_OK) {
+        return status;
+    }
+
+    if ((statusRegister & STATUS_P_DA) == 0) {
+        return Drv::I2cStatus::I2C_OK;
+    }
+
+    U8 xl = 0;
+    U8 l = 0;
+    U8 h = 0;
+
+    status = this->readRegister(PRESS_OUT_XL, xl);
+    if (status != Drv::I2cStatus::I2C_OK) {
+        return status;
+    }
+
+    status = this->readRegister(PRESS_OUT_L, l);
+    if (status != Drv::I2cStatus::I2C_OK) {
+        return status;
+    }
+
+    status = this->readRegister(PRESS_OUT_H, h);
+    if (status != Drv::I2cStatus::I2C_OK) {
+        return status;
+    }
+
+    const U32 raw24 =
+        static_cast<U32>(xl) |
+        (static_cast<U32>(l) << 8) |
+        (static_cast<U32>(h) << 16);
+
+    I32 rawPressure = static_cast<I32>(raw24);
+    if ((raw24 & 0x00800000u) != 0u) {
+        rawPressure -= 0x01000000;
+    }
+
+    pressureHpa =
+        static_cast<F32>(rawPressure) / PRESSURE_LSB_PER_HPA;
+
+    hasFreshSample = true;
+    return Drv::I2cStatus::I2C_OK;
+  }
+
+  void PressureSensor::run_handler(
+      NATIVE_INT_TYPE portNum,
+      NATIVE_UINT_TYPE context
+  )
+  {
+    if (this->m_usesSimulation) {
+        this->update();
+    }
+    else {
+        F32 pressureHpa = 0.0f;
+        bool hasFreshSample = false;
+
+        const Drv::I2cStatus status =
+            this->readMeasurement(pressureHpa, hasFreshSample);
+
+        if (!hasFreshSample) {
+            return;
+        }
+
+        this->bar_data[0] = pressureHpa;
+    }
+
+    this->tlmWrite_pressure(this->bar_data);
+
+    if (this->isConnected_BarDataOut_OutputPort(0)) {
+        this->BarDataOut_out(0, this->bar_data);
     }
   }
 
-#ifdef _BOARD_RPIPICO
-  void PressureSensor ::
-      init_i2c()
+  void PressureSensor::update()
   {
-    Wire.begin();
-    Wire.setClock(400000L);
+    const F32 phase =
+        static_cast<F32>(this->m_simulationStep % 40);
 
-    if (bar->init(calib, BAR_ADDRESS) != 0)
-    {
-      i2c_status = false;
-      this->log_WARNING_HI_BarInitFail();
+    if (phase < 20.0f) {
+        this->bar_data[0] =
+            1010.0f + (phase * 0.2f);
     }
-    else
-    {
-      i2c_status = true;
-      this->log_ACTIVITY_HI_BarInitSucc();
+    else {
+        this->bar_data[0] =
+            1014.0f - ((phase - 20.0f) * 0.2f);
     }
+
+    this->m_simulationStep++;
   }
-#else
-  void PressureSensor ::
-      update()
-  {
-    
-    auto now = std::chrono::steady_clock::now();
-    auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - lastSwitchTime).count();
 
-    if (elapsed >= 15) {
-      targetPressure = std::uniform_real_distribution<F32>(10.0, 90.0)(randomGenerator);
-      lastSwitchTime = now;
-    }
-
-    currentPressure += (targetPressure - currentPressure) * 0.1f;
-    F32 noise = std::uniform_real_distribution<F32>(-0.3f, 0.3f)(randomGenerator);
-
-    b.bar = currentPressure + noise;
-  }
-    
-    
-  void PressureSensor ::
-      getBar(
-          BarData *data)
-  {
-    if (data)
-    {
-      *data = b;
-    }
-  }
-#endif
-}
-
-
+} 

@@ -46,6 +46,7 @@ module LocalDeployment {
     instance mpu
     instance payload
     instance hum
+    instance bar
 
     # ----------------------------------------------------------------------
     # Pattern graph specifiers
@@ -106,6 +107,7 @@ module LocalDeployment {
       rateGroup1.RateGroupMemberOut[2] -> systemResources.run
       rateGroup1.RateGroupMemberOut[3] -> mpu.run
       rateGroup1.RateGroupMemberOut[4] -> hum.run
+      rateGroup1.RateGroupMemberOut[5] -> bar.run
       # Rate group 2
       rateGroupDriver.CycleOut[Ports_RateGroups.rateGroup2] -> rateGroup2.CycleIn
       rateGroup2.RateGroupMemberOut[0] -> cmdSeq.schedIn
@@ -157,6 +159,10 @@ module LocalDeployment {
 
       hum.busWrite -> i2cDriver.write
       hum.busRead -> i2cDriver.read
+
+      bar.busWrite -> i2cDriver.write
+      bar.busWriteRead -> i2cDriver.writeRead
+
 
     }
 

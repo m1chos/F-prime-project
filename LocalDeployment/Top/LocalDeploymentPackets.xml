@@ -96,6 +96,9 @@
         <channel name="hum.humidity"/>
         <channel name="hum.temperature"/>
     </packet>
+    <packet name="BAR" id="13" level="1">
+        <channel name="bar.pressure"/>
+    </packet>
 
 
 

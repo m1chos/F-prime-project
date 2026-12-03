@@ -1,21 +1,16 @@
-// ======================================================================
-// \title  PressureSensor.hpp
-// \author michos
-// \brief  hpp file for PressureSensor component implementation class
-// ======================================================================
+ // ======================================================================
+ // \title  PressureSensor.hpp
+ // \author michos
+ // \brief  hpp file for PressureSensor component implementation class
+ // ======================================================================
 
 #ifndef Components_PressureSensor_HPP
 #define Components_PressureSensor_HPP
-#include "Components/PressureSensor/PressureSensorComponentAc.hpp"
 
-#include <chrono>
-#include <random>
+#include "Components/PressureSensor/PressureSensorComponentAc.hpp"
+#include "Drv/I2cDriverPorts/I2cStatusEnumAc.hpp"
 
 namespace Components {
-
-  struct BarData {
-    F32 bar;
-  };
 
   class PressureSensor :
     public PressureSensorComponentBase
@@ -27,50 +22,72 @@ namespace Components {
       // Component construction and destruction
       // ----------------------------------------------------------------------
 
-      //! Construct PressureSensor object
       PressureSensor(
-          const char* const compName //!< The component name
+          const char* const compName
       );
 
-      //! Destroy PressureSensor object
       ~PressureSensor();
+
+      Drv::I2cStatus configure(U32 i2cAddress);
 
     PRIVATE:
 
       // ----------------------------------------------------------------------
-      // Handler implementations for user-defined typed input ports
+      // LPS22HB Register Definitions
       // ----------------------------------------------------------------------
 
-      //! Handler implementation for run
-      void run_handler(
-          NATIVE_INT_TYPE portNum, //!< The port number
-          NATIVE_UINT_TYPE context //!< The call order
+      static constexpr U8 WHO_AM_I = 0x0F;
+      static constexpr U8 WHO_AM_I_VALUE = 0xB1;
+
+      static constexpr U8 CTRL_REG1 = 0x10;
+      static constexpr U8 CTRL_REG2 = 0x11;
+      static constexpr U8 STATUS_REG = 0x27;
+
+      static constexpr U8 PRESS_OUT_XL = 0x28;
+      static constexpr U8 PRESS_OUT_L = 0x29;
+      static constexpr U8 PRESS_OUT_H = 0x2A;
+
+      static constexpr U8 STATUS_P_DA = 0x01;
+
+      // 10 Hz measurement rate, BDU enabled
+      static constexpr U8 CTRL1_ODR_10HZ_BDU = 0x22;
+      static constexpr U8 CTRL2_NO_INCREMENT = 0x00;
+
+      static constexpr F32 PRESSURE_LSB_PER_HPA = 4096.0f;
+
+      // ----------------------------------------------------------------------
+      // I2C Communication
+      // ----------------------------------------------------------------------
+
+      Drv::I2cStatus readRegister(
+          U8 reg,
+          U8& value
       );
 
- I8 bararea = 0;
-      
+      Drv::I2cStatus writeRegister(
+          U8 reg,
+          U8 value
+      );
+
+      Drv::I2cStatus readMeasurement(
+          F32& pressureHpa,
+          bool& hasFreshSample
+      );
+
+      U32 m_i2cAddress = 0;
+      bool m_usesSimulation = true;
+  
+      void run_handler(
+          NATIVE_INT_TYPE portNum,
+          NATIVE_UINT_TYPE context
+      );
+
+
       Components::BarVector bar_data;
-      BarData b;
-      
-#ifdef _BOARD_RPIPICO
-      bool i2c_status = false;
-      calData calib = { 0 };
-#else
-      bool i2c_status = true;
-      F32 pressureValue;
-      std::mt19937 randomGenerator;
-      std::uniform_real_distribution<F32> distribution;
-      std::chrono::steady_clock::time_point lastSwitchTime = std::chrono::steady_clock::now();
-      F32 currentPressure;
-      F32 targetPressure;
+
+      U32 m_simulationStep = 0;
+
       void update();
-      void getBar(BarData* data);
-#endif
-
-
-
-
-
 
   };
 

@@ -32,7 +32,7 @@ namespace Components {
 
       //! Construct HumSensor object
       HumSensor(
-          const char* const compName //!< The component name
+          const char* const compName 
       );
 
       //! Destroy HumSensor object
@@ -70,8 +70,8 @@ namespace Components {
 
       //! Handler implementation for run
       void run_handler(
-          NATIVE_INT_TYPE portNum, //!< The port number
-          NATIVE_UINT_TYPE context //!< The call order
+          NATIVE_INT_TYPE portNum, 
+          NATIVE_UINT_TYPE context 
       );
      
       Components::HumVector hum_data;

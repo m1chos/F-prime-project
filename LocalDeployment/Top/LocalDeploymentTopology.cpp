@@ -63,6 +63,7 @@ enum TopologyConstants {
     BUFFER_MANAGER_ID = 200,
     MOTION_SENSOR_I2C_ADDRESS = 0x6B,
     HUM_SENSOR_I2C_ADDRESS = 0x70,
+    BAR_SENSOR_I2C_ADDRESS = 0x5C,
 };
 
 // Ping entries are autocoded, however; this code is not properly exported. Thus, it is copied here.
@@ -105,6 +106,8 @@ void configureTopology() {
     mpu.configure(MOTION_SENSOR_I2C_ADDRESS);
     
     hum.configure(HUM_SENSOR_I2C_ADDRESS);
+
+    bar.configure(BAR_SENSOR_I2C_ADDRESS);
     
     // Command sequencer needs to allocate memory to hold contents of command sequences
     cmdSeq.allocateBuffer(0, mallocator, CMD_SEQ_BUFFER_SIZE);

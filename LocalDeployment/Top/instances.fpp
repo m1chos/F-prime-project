@@ -127,5 +127,5 @@ module LocalDeployment {
   instance payload: Components.Payload base id 0x12000 \
   queue size 10 stack size 4096 priority 100
   instance hum: Components.HumSensor base id 13000
-
+  instance bar: Components.PressureSensor base id 14000
 }
